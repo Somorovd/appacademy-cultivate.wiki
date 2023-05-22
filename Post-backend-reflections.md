@@ -2,6 +2,8 @@ This project took up a lot more time than I expected, but I learned a lot about 
 
 I saw other people were querying each table separately, but I wanted to try and minimize the number of queries I did so I had a lot of includes. Here is an example on the request attendance to an event endpoint, POST /api/events/:eventId/attendance. 
 
+First I get the Events table. If I cant find anything I know the event doesnt exists so I could send back a 404. I include the Groups table so that I can access the Memberships join table by including Users. I need to cross-reference the current user to the members of the group associated to the event. I also include the Users table from Events to access the Attendances join table to make sure that the current user is not already attending or has not already made a request.  
+
 ```js
 const event = await Event.findByPk(eventId, {
   attributes: ["id"],
@@ -27,4 +29,21 @@ const event = await Event.findByPk(eventId, {
     }
   ]
 });
+```
+
+These queries were getting very long and ugly so I wanted to simplify them and hide the ugliness somewhere else not in the route handlers. To solve this I created a bunch of scopes on the model files to perform the repeated queries. Here is a scope on the Groups model that includes all the information I would need to check the authorization of the current user. 
+
+```js
+      includeAuthorization(userId) {
+        const { User } = require("../models");
+        return {
+          attributes: ["organizerId"],
+          include: [{
+            model: User, as: "Members", attributes: ["id"],
+            through: { attributes: ["status"], where: { "status": "co-host" } },
+            required: false,
+            where: { "id": userId }
+          }]
+        }
+      },
 ```
