@@ -58,9 +58,11 @@ const group = await Group.scope([
 ]).findByPk(groupId);
 ```
 
-I then went one step further and reduced a number of my queries to a few keys in an 'options' object that would turn on or off the scopes that I wanted. The initial query posted can be reduced to the code below. 
+I then went one step further and reduced a number of my queries to a few keys in an 'options' object that would turn on or off the scopes that I wanted. Long queries could now be written like this: 
 
 ```js
-const options = { eventIds: eventId, attendees: true, members: true, minimal: true }
-const event = (await getEventsInfo(options))[0];
+const options = { groupIds: groupId, auth: userId, venues: true }
+const group = (await getGroupsInfo(options))[0];
 ```
+
+I was not able to break all the queries down this far, but it was an interesting exercise for the ones I could. 
