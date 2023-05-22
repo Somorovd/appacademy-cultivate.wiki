@@ -31,9 +31,10 @@ const event = await Event.findByPk(eventId, {
 });
 ```
 
-These queries were getting very long and ugly so I wanted to simplify them and hide the ugliness somewhere else not in the route handlers. To solve this I created a bunch of scopes on the model files to perform the repeated queries. Here is a scope on the Groups model that includes all the information I would need to check the authorization of the current user. 
+These queries were getting very long and ugly so I wanted to simplify them and hide the ugliness somewhere else not in the route handlers. To solve this I created a bunch of scopes on the model files to perform the repeated queries. Here is a scope on the Groups model that includes all the information I would need to check the authorization of the current user: the organizer id of the group and the membership status of the current user to the group. 
 
 ```js
+scopes: {
       includeAuthorization(userId) {
         const { User } = require("../models");
         return {
@@ -46,4 +47,20 @@ These queries were getting very long and ugly so I wanted to simplify them and h
           }]
         }
       },
+}
+```
+
+Then I can use it like this, the code is much cleaner and having a name means you dont have to spend a long time trying to understand what the query is doing. 
+
+```js
+const group = await Group.scope([
+  { method: ["includeAuthorization", userId] }
+]).findByPk(groupId);
+```
+
+I then went one step further and reduced a number of my queries to a few keys in an 'options' object that would turn on or off the scopes that I wanted. The initial query posted can be reduced to the code below. 
+
+```js
+const options = { eventIds: eventId, attendees: true, members: true, minimal: true }
+const event = (await getEventsInfo(options))[0];
 ```
